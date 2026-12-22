@@ -1,0 +1,130 @@
+name: $(Date:yyyyMMdd)$(Rev:.rr)
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      name: datascience-platforms/dta-ds-platform-scripts
+
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+      - develop
+      - feature/*
+      - hotfix/*
+
+pool:
+  vmImage: "ubuntu-latest"
+
+stages:
+  - template: /devops/project_flow/v2/stage-multi-project.yaml@templates
+    parameters:
+      root_dir: "."           # No need to edit this mostly, check the docs for details
+      project_name: {{cookiecutter.project_name}}
+      validate_code: true
+      # enable_prod: true       # Useful for multi project pipelines
+      # pr_tags:                # Useful for multi project pipelines
+      
+      version: 
+        manual_file: version.py
+        schema: manual # manual
+        #scheme: semver
+
+      {% if cookiecutter.use_python == 'y' %}
+      python:
+        enable: true
+      
+        enable_tests: false
+        tests_flake8: false
+        tests_prospector: false
+        tests_directory: .
+      {% else %}
+      # python:
+      #   enable: true
+      
+      #   enable_tests: false
+      #   tests_flake8: false
+      #   tests_prospector: false
+      {% endif %}
+
+      {%- if cookiecutter.use_databricks == 'y' %}
+      databricks:
+        enable: true
+        lab_workspace: {{cookiecutter.workspace_name}} # enterprise / marketing / loyalty / foods
+        clean: false
+      
+        enable_tests: false
+        test_notebook_path: sample_query
+        test_worker_type: Standard_F4s_v2
+        test_cluster_version: 10.4.x-scala2.12
+        test_worker_count: 1
+        test_notebook_params:
+          key1: value1
+          key2: value2
+      {% else %}      
+      # databricks:
+      #   enable: true
+      #   lab_workspace: # enterprise / marketing / loyalty / foods
+      #   clean: false
+      
+      #   enable_tests: false
+      #   test_notebook_path: sample_query
+      #   test_worker_type: Standard_F4s_v2
+      #   test_worker_count: 1
+      #   test_notebook_params:
+      #     key1: value1
+      #     key2: value2
+      {% endif %}
+
+      {%- if cookiecutter.use_docker == 'y' %}
+      docker:
+        enable: true
+      {% else %}
+      # docker:
+      #   enable: true
+      {% endif %}
+
+      {%- if cookiecutter.use_aks == 'y' %}
+      aks:
+        enable: true
+        values_file_dev: values.yaml
+        values_file_prod: values.yaml
+      {% else %}
+      # aks:
+      #   enable: true
+      #   values_file_dev: values.yaml
+      #   values_file_prod: values.yaml
+      {% endif %}
+
+      {%- if cookiecutter.use_aml == 'y' %}
+      aml:
+        enable: true
+      {% else %}
+      # aml:
+      #   enable: true
+      {% endif %}
+
+      {%- if cookiecutter.use_sbt == 'y' %}
+      sbt:
+        enable: true
+        publish_to: docker
+        enable_tests: false
+        sbt_test_command: ""
+      {% else %}
+      # sbt:
+      #   enable: true
+      #   publish_to: docker
+      {% endif %}
+
+
+      # adf:
+      #   enable_prod_run: false
+      
+      #   enable_tests: false
+      #   test_pipeline_name: my_adf_pipeline
+      #   test_pipeline_params:
+      #     param1: value1
+      #     param2: value2
+    
